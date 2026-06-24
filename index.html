@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SNAKE BATTLE 2D</title>
+<script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ... CSS giữ nguyên như cũ ... */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Orbitron:wght@700;900&display=swap');
+
+:root{
+  --c0:#04070f;--c1:#0a1020;--c2:#10203f;
+  --accent:#00f5a0;--accent2:#00b4d8;--gold:#f0b429;--red:#ff3e5e;
+  --purple:#9b5de5;--pink:#ff6ec7;--text:#d4e4ff;--muted:#5a7aa8;
+  --border:rgba(0,245,160,.14);--border2:rgba(0,180,216,.20);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--c0);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden;height:100vh;}
+.bg{position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 70% 60% at 15% 20%,rgba(0,245,160,.05) 0%,transparent 100%),
+    radial-gradient(ellipse 60% 50% at 85% 80%,rgba(155,93,229,.06) 0%,transparent 100%),var(--c0);}
+.bg::after{content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,245,160,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,160,.03) 1px,transparent 1px);
+  background-size:64px 64px;}
+
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:5;overflow-y:auto;}
+.wordmark{font-family:'Orbitron',monospace;font-size:clamp(30px,7vw,58px);font-weight:900;letter-spacing:4px;color:#fff;
+  text-shadow:0 0 30px rgba(0,245,160,.45),0 0 60px rgba(0,245,160,.18);margin-bottom:4px;}
+.wordmark span{color:var(--accent);}
+.tagline{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:28px;}
+.card{background:rgba(10,16,32,.92);border:1px solid var(--border2);border-radius:18px;padding:28px 24px;max-width:440px;width:100%;
+  box-shadow:0 0 0 1px rgba(0,245,160,.04),0 32px 64px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);}
+.btn{display:block;width:100%;padding:15px 20px;margin:9px 0;border:none;border-radius:11px;font-family:'Space Grotesk',sans-serif;
+  font-size:15px;font-weight:700;letter-spacing:.5px;color:#fff;cursor:pointer;transition:.15s;position:relative;overflow:hidden;}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.07),transparent);pointer-events:none;}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.1);}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:linear-gradient(135deg,#00b868,var(--accent));color:#001a0d;}
+.btn-danger{background:linear-gradient(135deg,#c71f3d,var(--red));}
+.btn-purple{background:linear-gradient(135deg,#6c27b0,var(--purple));}
+.btn-gold{background:linear-gradient(135deg,#b07800,var(--gold));color:#1a1200;}
+.btn-ocean{background:linear-gradient(135deg,#0077a8,var(--accent2));}
+.btn-pink{background:linear-gradient(135deg,#c43d97,var(--pink));}
+.btn-ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0;}
+.pill{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:30px;padding:7px 15px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;}
+.pill-coin{color:var(--gold);}
+.label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.small{font-size:12px;color:var(--muted);}
+.ok{color:var(--accent);}.err{color:var(--red);}.warn{color:var(--gold);}
+.f{width:100%;padding:13px 14px;margin:6px 0;border-radius:10px;border:1px solid rgba(0,180,216,.2);background:rgba(0,0,0,.35);color:#fff;font-family:'Space Grotesk',sans-serif;font-size:14px;outline:none;transition:.15s;}
+.f:focus{border-color:rgba(0,245,160,.4);}
+a{color:var(--accent2);}
+.wallet-display{background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.3);border-radius:10px;padding:12px 14px;margin:12px 0;font-family:monospace;font-size:13px;color:var(--accent);word-break:break-all;cursor:pointer;transition:.15s;}
+.wallet-display:hover{background:rgba(0,245,160,.14);}
+
+#game{position:fixed;inset:0;display:none;}
+#cv{display:block;background:#000;touch-action:none;}
+.hud{position:fixed;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:10;}
+.hbox{background:rgba(4,8,16,.85);border:1px solid rgba(0,245,160,.15);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.5px;}
+#modeTag{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(4,8,16,.9);border:1px solid rgba(240,180,41,.35);color:var(--gold);padding:6px 16px;border-radius:20px;font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;z-index:10;}
+#lb{position:fixed;top:56px;right:12px;background:rgba(4,8,16,.85);border:1px solid var(--border2);border-radius:12px;padding:10px 14px;font-size:12px;min-width:165px;z-index:10;}
+#minimap{position:fixed;bottom:16px;right:16px;border:2px solid rgba(0,245,160,.25);border-radius:8px;z-index:10;background:#000;}
+.lb-row{display:flex;justify-content:space-between;gap:14px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+#topBtns{position:fixed;top:12px;right:188px;display:flex;gap:8px;z-index:11;}
+.iconbtn{background:rgba(4,8,16,.85);border:1px solid rgba(0,245,160,.15);color:#fff;width:40px;height:40px;border-radius:9px;font-size:16px;cursor:pointer;transition:.15s;}
+.iconbtn:hover{border-color:rgba(0,245,160,.4);}
+
+#chatBox{position:fixed;bottom:16px;left:16px;width:300px;max-width:42vw;z-index:12;display:flex;flex-direction:column;}
+#chatLog{background:rgba(4,8,16,.7);border:1px solid var(--border2);border-radius:10px 10px 0 0;padding:8px 10px;height:150px;overflow-y:auto;font-size:12px;line-height:1.6;display:flex;flex-direction:column;gap:2px;}
+#chatLog::-webkit-scrollbar{width:5px;}#chatLog::-webkit-scrollbar-thumb{background:rgba(0,245,160,.3);border-radius:3px;}
+.chat-msg b{color:var(--accent);}
+.chat-msg.me b{color:var(--gold);}
+.chat-msg.sys{color:var(--muted);font-style:italic;}
+#chatInputRow{display:flex;gap:0;}
+#chatInput{flex:1;padding:9px 11px;border:1px solid var(--border2);border-top:none;border-radius:0 0 0 10px;background:rgba(4,8,16,.85);color:#fff;font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none;}
+#chatInput:focus{border-color:rgba(0,245,160,.4);}
+#chatSend{padding:9px 14px;border:1px solid var(--border2);border-top:none;border-left:none;border-radius:0 0 10px 0;background:rgba(0,245,160,.18);color:var(--accent);font-weight:700;cursor:pointer;font-size:13px;}
+#chatSend:hover{background:rgba(0,245,160,.3);}
+
+#shopGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;max-height:56vh;overflow-y:auto;padding:2px;}
+.skin{background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.07);border-radius:13px;padding:14px 10px;position:relative;transition:.15s;}
+.skin.equipped{border-color:var(--accent);}.skin.owned{border-color:var(--accent2);}
+.skin .preview{width:50px;height:50px;border-radius:50%;margin:0 auto 10px;box-shadow:0 0 20px rgba(255,255,255,.18);}
+.skin .sname{font-size:13px;font-weight:700;margin-bottom:2px;}
+.skin .sattr{font-size:9px;color:var(--accent);letter-spacing:.3px;margin-bottom:6px;min-height:12px;}
+.skin .sprice{font-size:11px;margin-bottom:10px;color:var(--gold);}
+.skin .sbtn{width:100%;padding:8px;border:none;border-radius:8px;color:#fff;font-weight:700;font-size:11px;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:.15s;}
+.skin .sbtn:hover{filter:brightness(1.1);}
+.stag{position:absolute;top:7px;right:7px;font-size:9px;padding:2px 7px;border-radius:5px;font-weight:800;letter-spacing:.5px;}
+.stag-eq{background:var(--accent);color:#001a0d;}.stag-ow{background:var(--accent2);color:#001a20;}
+
+#pop{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+#popcard{background:rgba(10,16,32,.98);border:1px solid var(--border2);border-radius:18px;padding:28px 24px;max-width:520px;width:100%;text-align:center;max-height:90vh;overflow-y:auto;box-shadow:0 0 0 1px rgba(0,245,160,.06),0 32px 80px rgba(0,0,0,.7);}
+#popcard h2{font-family:'Orbitron',monospace;font-size:20px;letter-spacing:1px;margin-bottom:10px;}
+.tabs{display:flex;gap:8px;margin-bottom:14px;}
+.tabs button{flex:1;padding:9px;border:none;border-radius:9px;background:rgba(255,255,255,.06);color:var(--muted);font-weight:700;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:.15s;}
+.tabs button.active{background:var(--accent2);color:#fff;}
+.floatTxt{position:fixed;font-weight:900;font-size:18px;font-family:'Orbitron',monospace;letter-spacing:1px;z-index:30;pointer-events:none;text-shadow:0 2px 8px #000;animation:fl 1.2s ease-out forwards;}
+@keyframes fl{to{transform:translateY(-70px);opacity:0;}}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+.lb-list-row{display:flex;align-items:center;gap:14px;padding:14px 14px;border-radius:12px;margin:7px 0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:.15s;}
+.lb-list-row:hover{background:rgba(0,245,160,.09);border-color:rgba(0,245,160,.3);transform:translateY(-1px);}
+.lb-list-row.me{border-color:var(--accent);background:rgba(0,245,160,.08);}
+.lb-rank{font-weight:900;min-width:42px;font-size:22px;font-family:'Orbitron',monospace;}
+.lb-info{flex:1;text-align:left;min-width:0;}
+.lb-name{font-weight:800;font-size:17px;margin-bottom:3px;color:#fff;}
+.lb-wallet{font-size:12px;color:var(--accent2);font-family:monospace;background:rgba(0,180,216,.1);padding:3px 8px;border-radius:5px;display:inline-block;cursor:pointer;}
+.lb-wallet:hover{background:rgba(0,180,216,.3);}
+.lb-wallet.empty{color:var(--muted);background:rgba(255,255,255,.04);cursor:default;}
+.lb-coin-big{display:flex;flex-direction:column;align-items:flex-end;}
+.lb-coin-big .val{color:var(--gold);font-weight:900;font-size:22px;font-family:'Orbitron',monospace;}
+.lb-coin-big .lbl{font-size:10px;color:var(--muted);letter-spacing:1px;}
+
+.howto-row{display:flex;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);text-align:left;}
+.howto-icon{font-size:22px;min-width:30px;}
+.howto-row b{display:block;font-size:14px;margin-bottom:2px;}
+.howto-row span{font-size:12px;color:var(--muted);line-height:1.5;}
+@media(max-width:600px){
+  #chatBox{width:220px;max-width:55vw;}
+  #chatLog{height:110px;}
+  #lb{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<!-- ════ STEP 1: CONNECT WALLET ════ -->
+<div class="screen" id="connect" style="display:flex">
+  <div class="wordmark">SNAKE <span>BATTLE</span></div>
+  <p class="tagline">Hunt · Dominate · Earn on Solana</p>
+  <div class="card">
+    <p class="label" style="margin-bottom:14px">Connect a wallet to play & earn coins</p>
+    <button class="btn btn-primary" id="connectBtn" onclick="connectWallet()">🔗 Connect Wallet</button>
+    <button class="btn btn-gold" style="margin-top:14px" onclick="buyToken()">🪙 Buy Token</button>
+    <p id="gateErr" class="small" style="min-height:18px;margin-top:12px;"></p>
+  </div>
+</div>
+
+<!-- ════ STEP 2: SET PLAYER NAME ════ -->
+<div class="screen" id="setname">
+  <div class="wordmark" style="font-size:clamp(22px,5vw,40px)">CREATE PLAYER</div>
+  <div class="card">
+    <p class="small" style="margin-bottom:12px;">Choose a name that appears on the leaderboard</p>
+    <input class="f" id="playerNameInput" type="text" placeholder="Enter your name..." maxlength="20" autocomplete="off" style="text-align:center;font-size:16px;letter-spacing:1px;">
+    <button class="btn btn-primary" onclick="setPlayerName()">✓ Start Playing</button>
+    <p id="nameErr" class="small" style="min-height:18px;margin-top:8px;"></p>
+  </div>
+</div>
+
+<!-- ════ MAIN MENU ════ -->
+<div class="screen" id="menu">
+  <div class="wordmark" style="font-size:clamp(22px,5vw,40px)">SNAKE <span>BATTLE</span></div>
+  <p class="small" id="menuWho" style="margin-bottom:10px;">👤 Player</p>
+  <div class="pills"><span class="pill pill-coin">🟡 <span id="menuCoin">0</span> Coin</span></div>
+  <div class="card">
+    <button class="btn btn-primary" onclick="startGame('online')">▶ Online Map</button>
+    <button class="btn btn-danger"  onclick="startGame('1v1')">⚔ 1v1 Duel</button>
+    <button class="btn btn-purple"  onclick="openShop()">◈ Skin Shop</button>
+    <button class="btn btn-gold"    onclick="openLeaderboard()">◉ Leaderboard</button>
+    <button class="btn btn-pink"    onclick="buyToken()">🪙 Buy Token</button>
+    <button class="btn btn-ocean"   onclick="openHowTo()">❔ How to Play</button>
+    <button class="btn btn-ghost"   onclick="disconnectWallet()">🔌 Disconnect</button>
+  </div>
+</div>
+
+<!-- ════ SHOP ════ -->
+<div class="screen" id="shop">
+  <div class="card" style="max-width:520px">
+    <div class="wordmark" style="font-size:24px;margin-bottom:4px">SKIN SHOP</div>
+    <p class="small">Your Coins: 🟡 <b id="shopCoin">0</b></p>
+    <div id="shopGrid"></div>
+    <button class="btn btn-ghost" onclick="closeShop()">← Back to Menu</button>
+  </div>
+</div>
+
+<!-- ════ GAME ════ -->
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="modeTag">ONLINE MAP</div>
+  <div class="hud">
+    <div class="hbox">⭐ <span id="score">0</span></div>
+    <div class="hbox">💀 <span id="kills">0</span></div>
+    <div class="hbox">⬡ <span id="length">0</span></div>
+    <div class="hbox" style="color:var(--gold)">🟡 <span id="hudCoin">0</span></div>
+  </div>
+  <div id="topBtns">
+    <button class="iconbtn" id="musicBtn" onclick="toggleMusic()">🎵</button>
+    <button class="iconbtn" id="muteBtn" onclick="toggleMute()">🔊</button>
+    <button class="iconbtn" onclick="backToMenu()">⌂</button>
+  </div>
+  <div id="lb"></div>
+  <canvas id="minimap" width="150" height="150"></canvas>
+  <div id="chatBox">
+    <div id="chatLog"></div>
+    <div id="chatInputRow">
+      <input id="chatInput" type="text" placeholder="Type message…" maxlength="80" autocomplete="off">
+      <button id="chatSend" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ POPUP ════ -->
+<div id="pop"><div id="popcard"></div></div>
+
+<script>
+// ══════════════════════════════════════════ CONFIG
+var CFG = { RPC:"https://api.devnet.solana.com", TOKEN_URL:"" };
+
+// ══════════════════════════════════════════ SUPABASE CONFIG
+var SUPABASE_URL = 'https://yzclxhwtgtslgreauops.supabase.co';
+var SUPABASE_ANON_KEY = 'sb_publishable_a74Su83hJG03h02e7MjrwA_232ihA_8';
+
+// ══════════════════════════════════════════ STATE
+var S = {
+  wallet: localStorage.getItem('pwallet') || null,
+  provider: null,
+  providerName: localStorage.getItem('pprov') || "",
+  coin: parseInt(localStorage.getItem('coin')) || 0,
+  equipped: localStorage.getItem('equipped') || "default",
+  owned: JSON.parse(localStorage.getItem('owned') || '["default"]'),
+  name: localStorage.getItem('pname') || "",
+  muted: false,
+  musicOn: true,
+  mode: "online",
+};
+
+// ══════════════════════════════════════════ SKINS
+var SKINS = [
+  {id:"default", nm:"Rookie", c:"#34d058", price:0, attr:"Balanced", spd:1.0, rMul:1.0},
+  {id:"cobalt", nm:"Cobalt", c:"#5d9dff", price:200, attr:"+10% Speed", spd:1.10, rMul:1.0},
+  {id:"ember", nm:"Ember", c:"#fb923c", price:400, attr:"+15% Coin/Food", spd:1.0, rMul:1.0, coinMul:1.15},
+  {id:"midnight", nm:"Midnight", c:"#6d28d9", price:600, attr:"Slim Hitbox", spd:1.0, rMul:0.85},
+  {id:"sunset", nm:"Sunset", c:"#ff6b6b", price:800, attr:"+15% Speed", spd:1.15, rMul:1.0},
+  {id:"toxic", nm:"Toxic", c:"#a3e635", price:1200, attr:"+25% Coin/Kill", spd:1.0, rMul:1.0, killMul:1.25},
+  {id:"prism", nm:"Prism", c:"rainbow", price:1800, attr:"Rainbow + Speed", spd:1.12, rMul:1.0},
+  {id:"phantom", nm:"Phantom", c:"#e0e7ff", price:3000, attr:"All Perks Boosted", spd:1.18, rMul:0.9, coinMul:1.2, killMul:1.2},
+];
+
+function curSkin() {
+  for (var i = 0; i < SKINS.length; i++) {
+    if (SKINS[i].id === S.equipped) return SKINS[i];
+  }
+  return SKINS[0];
+}
+
+// ══════════════════════════════════════════ AUDIO
+var AC = null, bgGain = null, bgTimer = null, melStep = 0, bassStep = 0;
+
+function initAudio() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    bgGain = AC.createGain();
+    bgGain.gain.value = 0.16;
+    bgGain.connect(AC.destination);
+    startBGM();
+  } catch(e) {}
+}
+
+function beep(f, d, t, v) {
+  f = f || 800;
+  d = d || 0.08;
+  t = t || "square";
+  v = v || 0.18;
+  if (!AC || S.muted) return;
+  var o = AC.createOscillator();
+  var g = AC.createGain();
+  o.type = t;
+  o.frequency.value = f;
+  g.gain.value = v;
+  o.connect(g);
+  g.connect(AC.destination);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + d);
+  o.stop(AC.currentTime + d);
+}
+
+var MEL = [392, 466, 587, 466, 440, 523, 659, 523, 392, 587, 698, 587, 349, 440, 523, 440];
+var BASS = [98, 98, 116, 116, 110, 110, 130, 130];
+
+function startBGM() {
+  clearInterval(bgTimer);
+  bgTimer = setInterval(function() {
+    if (!AC || S.muted || !S.musicOn) return;
+    var f = MEL[melStep % MEL.length];
+    var o = AC.createOscillator();
+    var g = AC.createGain();
+    o.type = "triangle";
+    o.frequency.value = f;
+    g.gain.value = 0;
+    g.gain.linearRampToValueAtTime(0.11, AC.currentTime + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.45);
+    o.connect(g);
+    g.connect(bgGain);
+    o.start();
+    o.stop(AC.currentTime + 0.5);
+    if (melStep % 2 === 0) {
+      var bf = BASS[bassStep % BASS.length];
+      var bo = AC.createOscillator();
+      var bgn = AC.createGain();
+      bo.type = "sine";
+      bo.frequency.value = bf;
+      bgn.gain.value = 0;
+      bgn.gain.linearRampToValueAtTime(0.15, AC.currentTime + 0.05);
+      bgn.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.6);
+      bo.connect(bgn);
+      bgn.connect(bgGain);
+      bo.start();
+      bo.stop(AC.currentTime + 0.65);
+      bassStep++;
+    }
+    melStep++;
+  }, 360);
+}
+
+function toggleMute() {
+  S.muted = !S.muted;
+  document.getElementById('muteBtn').textContent = S.muted ? "🔇" : "🔊";
+}
+
+function toggleMusic() {
+  S.musicOn = !S.musicOn;
+  document.getElementById('musicBtn').textContent = S.musicOn ? "🎵" : "🎶";
+  document.getElementById('musicBtn').style.opacity = S.musicOn ? 1 : 0.4;
+}
+
+// ══════════════════════════════════════════ WALLET CONNECT
+function connectWallet() {
+  var el = document.getElementById('gateErr');
+  el.innerHTML = '<span class="small">🔍 Detecting wallet... <span class="spin"></span></span>';
+  
+  try {
+    var prov = null;
+    var pname = "";
+    
+    if (window.solana && window.solana.isPhantom) {
+      prov = window.solana;
+      pname = 'Phantom';
+    }
+    else if (window.okxwallet && window.okxwallet.solana) {
+      prov = window.okxwallet.solana;
+      pname = 'OKX Wallet';
+    }
+    else if (window.metamask && window.metamask.solana) {
+      prov = window.metamask.solana;
+      pname = 'MetaMask';
+    }
+    else if (window.solana && window.solana.isMetaMask) {
+      prov = window.solana;
+      pname = 'MetaMask';
+    }
+    else {
+      el.innerHTML = '<span class="err">❌ No wallet found. Install <a href="https://phantom.app" target="_blank">Phantom</a> or <a href="https://www.okx.com/web3" target="_blank">OKX</a></span>';
+      return;
+    }
+    
+    prov.connect().then(function(response) {
+      if (response && response.publicKey) {
+        S.provider = prov;
+        S.wallet = response.publicKey.toString();
+        S.providerName = pname;
+        localStorage.setItem('pwallet', S.wallet);
+        localStorage.setItem('pprov', pname);
+        el.innerHTML = '<span class="ok">✅ Connected!</span>';
+        proceedAfterConnect();
+      } else {
+        el.innerHTML = '<span class="err">❌ No public key returned.</span>';
+      }
+    }).catch(function(err) {
+      if (err.code === 4001) {
+        el.innerHTML = '<span class="err">❌ User rejected connection.</span>';
+      } else {
+        el.innerHTML = '<span class="err">❌ Connection failed: ' + (err.message || 'Unknown error') + '</span>';
+      }
+    });
+    
+  } catch (err) {
+    el.innerHTML = '<span class="err">❌ Error: ' + (err.message || 'Unknown') + '</span>';
+  }
+}
+
+function proceedAfterConnect() {
+  if (S.name) {
+    gotoMenu();
+  } else {
+    showNameSetup();
+  }
+}
+
+function disconnectWallet() {
+  try {
+    if (S.provider && S.provider.disconnect) {
+      S.provider.disconnect().catch(function(e) {});
+    }
+  } catch(e) {}
+  S.wallet = null;
+  S.provider = null;
+  S.providerName = "";
+  localStorage.removeItem('pwallet');
+  localStorage.removeItem('pprov');
+  stopGame();
+  hideAll();
+  document.getElementById('gateErr').innerHTML = '<span class="ok">Disconnected ✓</span>';
+  document.getElementById('connect').style.display = 'flex';
+}
+
+// ══════════════════════════════════════════ BUY TOKEN
+function buyToken() {
+  if (CFG.TOKEN_URL) {
+    window.open(CFG.TOKEN_URL, '_blank');
+    return;
+  }
+  popHTML('<h2>🪙 BUY TOKEN</h2><p class="small" style="margin:14px 0;line-height:1.8">The token purchase link is not set up yet.<br>It will redirect to <b style="color:var(--pink)">pump.fun</b> once configured.</p><p class="small warn" style="margin-bottom:14px">Coming soon — stay tuned! 🚀</p><button class="btn btn-ghost" onclick="closePop()">Close</button>');
+}
+
+// ══════════════════════════════════════════ NAME SETUP
+function showNameSetup() {
+  hideAll();
+  document.getElementById('setname').style.display = 'flex';
+  var input = document.getElementById('playerNameInput');
+  input.value = S.name || '';
+  input.focus();
+  input.select();
+}
+
+function setPlayerName() {
+  var input = document.getElementById('playerNameInput');
+  var name = input.value.trim();
+  var err = document.getElementById('nameErr');
+  if (!name || name.length < 2) {
+    err.innerHTML = '<span class="err">Name must be at least 2 characters.</span>';
+    return;
+  }
+  if (name.length > 20) {
+    err.innerHTML = '<span class="err">Name must be under 20 characters.</span>';
+    return;
+  }
+  S.name = name;
+  localStorage.setItem('pname', name);
+  err.innerHTML = '';
+  gotoMenu();
+}
+
+// ══════════════════════════════════════════ NAVIGATION
+function hideAll() {
+  var screens = document.querySelectorAll('.screen');
+  for (var i = 0; i < screens.length; i++) {
+    screens[i].style.display = 'none';
+  }
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('pop').style.display = 'none';
+}
+
+function gotoMenu() {
+  stopGame();
+  hideAll();
+  document.getElementById('menu').style.display = 'flex';
+  var label = S.wallet ? "🔑 " + S.wallet.slice(0, 6) + "…" + S.wallet.slice(-6) : "⚠️ No wallet";
+  document.getElementById('menuWho').textContent = S.name ? '👤 ' + S.name + '  ·  ' + label : label;
+  document.getElementById('menuCoin').textContent = S.coin;
+}
+
+function backToMenu() {
+  closePop();
+  gotoMenu();
+}
+
+// ══════════════════════════════════════════ SHOP
+function openShop() {
+  renderShop();
+  hideAll();
+  document.getElementById('shop').style.display = 'flex';
+}
+
+function closeShop() {
+  gotoMenu();
+}
+
+function renderShop() {
+  document.getElementById('shopCoin').textContent = S.coin;
+  var grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  for (var i = 0; i < SKINS.length; i++) {
+    var sk = SKINS[i];
+    var owned = false;
+    for (var j = 0; j < S.owned.length; j++) {
+      if (S.owned[j] === sk.id) owned = true;
+    }
+    var equipped = S.equipped === sk.id;
+    var bg = sk.c === "rainbow" ? "conic-gradient(red,orange,yellow,lime,cyan,blue,violet,red)" : sk.c;
+    var btn = '';
+    if (equipped) {
+      btn = '<button class="sbtn" disabled style="background:rgba(0,245,160,.25);color:#00f5a0;">Equipped</button>';
+    } else if (owned) {
+      btn = '<button class="sbtn" style="background:rgba(0,180,216,.3);color:#00b4d8;" onclick="equipSkin(\'' + sk.id + '\')">Equip</button>';
+    } else {
+      btn = '<button class="sbtn" style="background:rgba(240,180,41,.25);color:#f0b429;" onclick="buyCoin(\'' + sk.id + '\')">Buy · ' + sk.price + '</button>';
+    }
+    grid.innerHTML += '<div class="skin ' + (equipped ? 'equipped' : owned ? 'owned' : '') + '">' +
+      (equipped ? '<span class="stag stag-eq">ON</span>' : owned ? '<span class="stag stag-ow">OWN</span>' : '') +
+      '<div class="preview" style="background:' + bg + ';"></div>' +
+      '<div class="sname">' + sk.nm + '</div>' +
+      '<div class="sattr">' + sk.attr + '</div>' +
+      '<div class="sprice">' + (sk.price === 0 ? 'Free' : sk.price + ' Coin') + '</div>' +
+      btn +
+    '</div>';
+  }
+}
+
+function buyCoin(id) {
+  var sk = null;
+  for (var i = 0; i < SKINS.length; i++) {
+    if (SKINS[i].id === id) sk = SKINS[i];
+  }
+  if (!sk) return;
+  if (S.coin < sk.price) {
+    popHTML('<h2>Not enough Coins</h2><p class="small" style="margin:10px 0">Need <b>' + sk.price + '</b> — you have <b class="err">' + S.coin + '</b>.</p><button class="btn btn-ghost" style="margin-top:12px" onclick="closePop()">Close</button>');
+    return;
+  }
+  S.coin -= sk.price;
+  S.owned.push(id);
+  S.equipped = id;
+  saveState();
+  beep(880, 0.12);
+  closePop();
+  renderShop();
+}
+
+function equipSkin(id) {
+  S.equipped = id;
+  saveState();
+  beep(660);
+  renderShop();
+}
+
+// ══════════════════════════════════════════ SAVE STATE
+function saveState() {
+  localStorage.setItem('coin', S.coin);
+  localStorage.setItem('equipped', S.equipped);
+  localStorage.setItem('owned', JSON.stringify(S.owned));
+  localStorage.setItem('pname', S.name);
+  if (S.wallet) localStorage.setItem('pwallet', S.wallet);
+}
+
+// ══════════════════════════════════════════ SUPABASE FUNCTIONS
+var supabase = null;
+
+function initSupabase() {
+  if (!supabase) {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  return supabase;
+}
+
+function getLBFromSupabase(map) {
+  return new Promise(function(resolve, reject) {
+    try {
+      var client = initSupabase();
+      client.from('leaderboard').select('*').eq('map', map).order('coin', { ascending: false }).limit(50).then(function(result) {
+        if (result.error) reject(result.error);
+        else resolve(result.data || []);
+      }).catch(reject);
+    } catch (error) {
+      console.error('❌ Lỗi getLB:', error);
+      resolve([]);
+    }
+  });
+}
+
+function saveScoreToSupabase(map, playerName, coin, wallet, isBot) {
+  isBot = isBot || false;
+  return new Promise(function(resolve, reject) {
+    try {
+      var client = initSupabase();
+      client.from('leaderboard').select('id, coin').eq('map', map).eq('player_name', playerName).eq('is_bot', isBot).maybeSingle().then(function(result) {
+        if (result.error && result.error.code !== 'PGRST116') {
+          reject(result.error);
+          return;
+        }
+        if (result.data) {
+          client.from('leaderboard').update({ 
+            coin: (result.data.coin || 0) + coin,
+            wallet: wallet || '',
+            updated_at: new Date().toISOString()
+          }).eq('id', result.data.id).then(function(updateResult) {
+            if (updateResult.error) reject(updateResult.error);
+            else resolve((result.data.coin || 0) + coin);
+          }).catch(reject);
+        } else {
+          client.from('leaderboard').insert({
+            map: map,
+            player_name: playerName,
+            coin: coin,
+            wallet: wallet || '',
+            is_bot: isBot
+          }).then(function(insertResult) {
+            if (insertResult.error) reject(insertResult.error);
+            else resolve(coin);
+          }).catch(reject);
+        }
+      }).catch(reject);
+    } catch (error) {
+      console.error('❌ Lỗi saveScore:', error);
+      resolve(0);
+    }
+  });
+}
+
+function seedBotPlayers(map) {
+  return new Promise(function(resolve) {
+    var botPlayers = [
+      {name:"🐉 DragonX", coin: Math.floor(Math.random() * 4000) + 1500, wallet: "7xKq9aZ3pLm2wQa8dYc5kRtFv1Hn4"},
+      {name:"👑 SnakeKing", coin: Math.floor(Math.random() * 3500) + 1200, wallet: "3pLm2wQa8dYc5kRtFv1Hn4v9aZx7x"},
+      {name:"🎮 ProGamer", coin: Math.floor(Math.random() * 3000) + 1000, wallet: "9aZx5kRt8dYcHn4v2wQa3pLmj7Lp5"},
+      {name:"🐋 SolWhale", coin: Math.floor(Math.random() * 2500) + 800, wallet: "Hn4v8dYc2QbJ7Lp5Tkm3Nx8Wpq1Fv"},
+      {name:"🐍 Viper", coin: Math.floor(Math.random() * 2000) + 600, wallet: "2QbJ7Lp5Tkm3Nx8Wpq1Fv4Rdz9Hs"},
+      {name:"⚡ Mamba", coin: Math.floor(Math.random() * 1800) + 500, wallet: "5Tkm3Nx8Wpq1Fv4Rdz9Hs7xKq9aZ"},
+    ];
+    getLBFromSupabase(map).then(function(existing) {
+      var existingNames = [];
+      for (var i = 0; i < existing.length; i++) {
+        existingNames.push(existing[i].player_name);
+      }
+      var promises = [];
+      for (var j = 0; j < botPlayers.length; j++) {
+        var bot = botPlayers[j];
+        var found = false;
+        for (var k = 0; k < existingNames.length; k++) {
+          if (existingNames[k] === bot.name) found = true;
+        }
+        if (!found) {
+          promises.push(saveScoreToSupabase(map, bot.name, bot.coin, bot.wallet, true));
+        }
+      }
+      Promise.all(promises).then(function() { resolve(); }).catch(function() { resolve(); });
+    }).catch(function() { resolve(); });
+  });
+}
+
+function seedCurrentPlayer(map) {
+  return new Promise(function(resolve) {
+    var playerName = S.name || 'Player';
+    getLBFromSupabase(map).then(function(existing) {
+      var found = false;
+      for (var i = 0; i < existing.length; i++) {
+        if (existing[i].player_name === playerName && !existing[i].is_bot) {
+          found = true;
+          // Cập nhật coin và wallet
+          var client = initSupabase();
+          client.from('leaderboard').update({
+            coin: S.coin || 0,
+            wallet: S.wallet || '',
+            updated_at: new Date().toISOString()
+          }).eq('id', existing[i].id).then(function() {
+            resolve();
+          }).catch(function() { resolve(); });
+          return;
+        }
+      }
+      if (!found) {
+        saveScoreToSupabase(map, playerName, S.coin || 0, S.wallet || '', false).then(resolve).catch(resolve);
+      } else {
+        resolve();
+      }
+    }).catch(resolve);
+  });
+}
+
+var lbCache = {};
+
+function refreshLB(map) {
+  return new Promise(function(resolve) {
+    seedBotPlayers(map).then(function() {
+      seedCurrentPlayer(map).then(function() {
+        getLBFromSupabase(map).then(function(data) {
+          lbCache[map] = data;
+          resolve(data);
+        }).catch(function() { resolve([]); });
+      }).catch(function() { resolve([]); });
+    }).catch(function() { resolve([]); });
+  });
+}
+
+function getLBOnline(map) {
+  return new Promise(function(resolve) {
+    if (lbCache[map]) {
+      resolve(lbCache[map]);
+    } else {
+      refreshLB(map).then(resolve).catch(function() { resolve([]); });
+    }
+  });
+}
+
+function saveScoreOnline(map, coinEarned) {
+  return new Promise(function(resolve) {
+    var playerName = S.name || 'Player';
+    saveScoreToSupabase(map, playerName, coinEarned, S.wallet || '', false).then(function(newCoin) {
+      S.coin = newCoin;
+      saveState();
+      getLBFromSupabase(map).then(function(data) {
+        lbCache[map] = data;
+        resolve(data);
+      }).catch(function() { resolve([]); });
+    }).catch(function() { resolve([]); });
+  });
+}
+
+function saveScore(map, coinEarned) {
+  return new Promise(function(resolve) {
+    saveScoreOnline(map, coinEarned).then(resolve).catch(resolve);
+  });
+}
+
+// ══════════════════════════════════════════ LEADERBOARD UI
+var CURRENT_LB_MAP = 'online';
+
+function openLeaderboard() {
+  refreshLB('online').then(function() {
+    refreshLB('1v1').then(function() {
+      popHTML('<h2 style="margin-bottom:6px">🏆 LEADERBOARD</h2><p class="small" style="margin-bottom:14px;">🌐 REAL-TIME · Click row to copy wallet</p><div class="tabs"><button class="active" id="tabOn" onclick="switchLB(\'online\')">🌐 Online Map</button><button id="tab1v1" onclick="switchLB(\'1v1\')">⚔️ 1v1 Duel</button></div><div id="lbList" style="text-align:left;max-height:56vh;overflow-y:auto;"></div><button class="btn btn-ghost" style="margin-top:14px" onclick="closePop()">Close</button>');
+      switchLB('online');
+    });
+  });
+}
+
+function switchLB(map) {
+  CURRENT_LB_MAP = map;
+  var tabOn = document.getElementById('tabOn');
+  var tab1v1 = document.getElementById('tab1v1');
+  if (tabOn) tabOn.classList.toggle('active', map === 'online');
+  if (tab1v1) tab1v1.classList.toggle('active', map === '1v1');
+  getLBOnline(map).then(function(data) {
+    renderLBList(data);
+  });
+}
+
+function renderLBList(data) {
+  var listEl = document.getElementById('lbList');
+  if (!listEl) return;
+  var playerName = S.name || 'Player';
+  var sorted = data.slice(0);
+  sorted.sort(function(a, b) { return (b.coin || 0) - (a.coin || 0); });
+  sorted = sorted.slice(0, 15);
+  var html = '';
+  for (var i = 0; i < sorted.length; i++) {
+    var p = sorted[i];
+    var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1);
+    var isMe = p.player_name === playerName && !p.is_bot;
+    var isBot = p.is_bot === true;
+    var hasW = p.wallet && p.wallet.length >= 8;
+    var walletHTML = '';
+    if (hasW) {
+      var displayWallet = p.wallet.length > 14 ? p.wallet.slice(0,6) + '…' + p.wallet.slice(-4) : p.wallet;
+      walletHTML = '<span class="lb-wallet" onclick="event.stopPropagation();copyAddress(\'' + p.wallet + '\')">📋 ' + displayWallet + '</span>';
+    } else {
+      walletHTML = '<span class="lb-wallet empty">' + (isBot ? '🤖 Bot' : 'no wallet') + '</span>';
+    }
+    html += '<div class="lb-list-row ' + (isMe ? 'me' : '') + '" onclick="copyPlayerWallet(\'' + (p.wallet || '') + '\', ' + isBot + ')">' +
+      '<span class="lb-rank">' + medal + '</span>' +
+      '<div class="lb-info"><div class="lb-name">' + p.player_name + (isMe ? ' (You)' : '') + (isBot ? ' 🤖' : '') + '</div>' + walletHTML + '</div>' +
+      '<div class="lb-coin-big"><span class="val">' + (p.coin || 0).toLocaleString() + '</span><span class="lbl">COIN</span></div>' +
+    '</div>';
+  }
+  listEl.innerHTML = html;
+}
+
+function copyPlayerWallet(wallet, isBot) {
+  if (isBot) {
+    showToast('🤖 This is a bot player, no wallet to copy');
+    return;
+  }
+  copyAddress(wallet);
+}
+
+function copyAddress(addr) {
+  if (!addr || addr.length < 8) {
+    showToast('⚠️ No wallet to copy');
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(addr).then(function() {
+      showToast('✅ Wallet copied!');
+    }).catch(function() {
+      fallbackCopy(addr);
+    });
+  } else {
+    fallbackCopy(addr);
+  }
+}
+
+function fallbackCopy(addr) {
+  var t = document.createElement('textarea');
+  t.value = addr;
+  t.style.position = 'fixed';
+  t.style.left = '-9999px';
+  t.style.top = '-9999px';
+  document.body.appendChild(t);
+  t.select();
+  try {
+    document.execCommand('copy');
+    showToast('✅ Wallet copied!');
+  } catch (e) {
+    showToast('❌ Failed to copy');
+  }
+  document.body.removeChild(t);
+}
+
+function showToast(msg) {
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#001a0d;padding:12px 24px;border-radius:10px;z-index:999;font-weight:700;font-family:"Space Grotesk",sans-serif;box-shadow:0 4px 20px rgba(0,245,160,.3);animation:fl 2s ease-out forwards;';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function() { t.remove(); }, 2000);
+}
+
+// ══════════════════════════════════════════ HOW TO PLAY
+function openHowTo() {
+  popHTML('<h2 style="margin-bottom:14px">❔ HOW TO PLAY</h2><div style="text-align:left">' +
+    '<div class="howto-row"><span class="howto-icon">🖱️</span><div><b>Move</b><span>Move your mouse / drag your finger — your snake follows the cursor.</span></div></div>' +
+    '<div class="howto-row"><span class="howto-icon">⚡</span><div><b>Boost</b><span>Hold click / tap & hold to speed up and chase enemies.</span></div></div>' +
+    '<div class="howto-row"><span class="howto-icon">🟡</span><div><b>Eat & Earn</b><span>Eat glowing food to grow + earn Coin. Coin is saved to your account.</span></div></div>' +
+    '<div class="howto-row"><span class="howto-icon">💀</span><div><b>Kill</b><span>Make enemies crash into your body for bonus Coin.</span></div></div>' +
+    '<div class="howto-row"><span class="howto-icon">☠️</span><div><b>Avoid</b><span>If your head hits another snake\'s body, you die. Don\'t hit walls!</span></div></div>' +
+    '<div class="howto-row"><span class="howto-icon">💬</span><div><b>Chat</b><span>Use the chat box (bottom-left) to talk with players.</span></div></div>' +
+    '<div class="howto-row"><span class="howto-icon">🏆</span><div><b>Leaderboard</b><span>REAL-TIME · Top players by Coin. Data saved on cloud.</span></div></div>' +
+    '</div><button class="btn btn-primary" style="margin-top:16px" onclick="closePop()">Got it!</button>');
+}
+
+// ══════════════════════════════════════════ POPUP
+function popHTML(h) {
+  document.getElementById('popcard').innerHTML = h;
+  document.getElementById('pop').style.display = 'flex';
+}
+
+function closePop() {
+  document.getElementById('pop').style.display = 'none';
+}
+
+// ══════════════════════════════════════════ IN-GAME CHAT
+var BOT_CHAT = ["nice move!", "gg", "watch out 😎", "im coming for you", "easy coins", "who's #1?", "lag much?", "boost!!", "careful there", "good game all", "lets duel", "🐍🐍🐍", "too slow!", "got you!", "respect"];
+var chatTimer = null;
+
+function addChat(name, msg, cls) {
+  cls = cls || "";
+  var log = document.getElementById('chatLog');
+  var d = document.createElement('div');
+  d.className = 'chat-msg ' + cls;
+  d.innerHTML = cls === 'sys' ? msg : '<b>' + name + ':</b> ' + msg;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  while (log.children.length > 40) log.removeChild(log.firstChild);
+}
+
+function sendChat() {
+  var inp = document.getElementById('chatInput');
+  var msg = inp.value.trim();
+  if (!msg) return;
+  addChat(S.name || "You", msg, "me");
+  inp.value = '';
+  beep(700, 0.05, "sine", 0.1);
+  if (Math.random() < 0.6) {
+    setTimeout(function() {
+      var bn = botNames[Math.floor(Math.random() * botNames.length)];
+      addChat(bn, BOT_CHAT[Math.floor(Math.random() * BOT_CHAT.length)]);
+    }, 800 + Math.random() * 1500);
+  }
+}
+
+function startChatSim() {
+  stopChatSim();
+  var log = document.getElementById('chatLog');
+  log.innerHTML = '';
+  addChat("", "— " + (S.mode === '1v1' ? '1v1 Duel' : 'Online') + " chat —", "sys");
+  chatTimer = setInterval(function() {
+    if (!running) return;
+    var bn = botNames[Math.floor(Math.random() * botNames.length)];
+    addChat(bn, BOT_CHAT[Math.floor(Math.random() * BOT_CHAT.length)]);
+  }, 5000 + Math.random() * 5000);
+}
+
+function stopChatSim() {
+  if (chatTimer) {
+    clearInterval(chatTimer);
+    chatTimer = null;
+  }
+}
+
+document.getElementById('chatInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendChat();
+  }
+  e.stopPropagation();
+});
+
+// ══════════════════════════════════════════ GAME ENGINE
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+var mini = document.getElementById('minimap');
+var mctx = mini.getContext('2d');
+var W = 3600, H = 3600;
+var running = false, raf = null, player = null;
+var foods = [], bots = [], score = 0, kills = 0, coinThisRun = 0;
+var cam = {x: 0, y: 0};
+var mouse = {x: 0, y: 0, active: false};
+var botNames = ["🐉 DragonX", "👑 SnakeKing", "🎮 ProGamer", "🐋 SolWhale", "🐍 Viper", "⚡ Mamba", "💎 CryptoBoy", "🔥 Anaconda"];
+
+function rndColor() {
+  return 'hsl(' + (Math.random() * 360) + ', 70%, 60%)';
+}
+
+function makeBot(name) {
+  var b = {
+    x: Math.random() * W,
+    y: Math.random() * H,
+    segs: [],
+    angle: Math.random() * 6.28,
+    targetAngle: Math.random() * 6.28,
+    r: 7 + Math.random() * 4,
+    len: 12 + Math.floor(Math.random() * 20),
+    speed: 2.4 + Math.random(),
+    color: rndColor(),
+    name: name,
+    dead: false,
+    retarget: 0,
+    state: 'wander',
+    stateTimer: 0,
+    intelligence: 0.7 + Math.random() * 0.3
+  };
+  for (var i = 0; i < b.len; i++) b.segs.push({x: b.x, y: b.y});
+  return b;
+}
+
+function updateBotAI(b, dt) {
+  if (b.dead || !player) return;
+  b.stateTimer--;
+  var distToPlayer = Math.hypot(player.x - b.x, player.y - b.y);
+  if (distToPlayer < 600 && b.intelligence > 0.5) {
+    b.state = 'chase';
+    b.targetAngle = Math.atan2(player.y - b.y, player.x - b.x);
+    if (distToPlayer < 150) {
+      b.state = 'evade';
+      b.targetAngle = Math.atan2(b.y - player.y, b.x - player.x);
+    }
+  } else if (b.stateTimer <= 0) {
+    var nearestFood = null;
+    var nearestDist = Infinity;
+    for (var i = 0; i < foods.length; i++) {
+      var f = foods[i];
+      var d = Math.hypot(f.x - b.x, f.y - b.y);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearestFood = f;
+      }
+    }
+    if (nearestFood && nearestDist < 800) {
+      b.state = 'wander';
+      b.targetAngle = Math.atan2(nearestFood.y - b.y, nearestFood.x - b.x);
+    } else {
+      b.state = 'wander';
+      b.targetAngle += (Math.random() - 0.5) * 0.8;
+    }
+    b.stateTimer = 30 + Math.floor(Math.random() * 60);
+  }
+  var margin = 100;
+  if (b.x < margin) b.targetAngle = 0;
+  else if (b.x > W - margin) b.targetAngle = Math.PI;
+  if (b.y < margin) b.targetAngle = Math.PI / 2;
+  else if (b.y > H - margin) b.targetAngle = -Math.PI / 2;
+  for (var j = 0; j < bots.length; j++) {
+    var other = bots[j];
+    if (other === b || other.dead) continue;
+    var d2 = Math.hypot(other.x - b.x, other.y - b.y);
+    if (d2 < 200) {
+      var angle = Math.atan2(b.y - other.y, b.x - other.x);
+      b.targetAngle = angle;
+      break;
+    }
+  }
+  b.angle = turnTo(b.angle, b.targetAngle, 0.15 * b.intelligence);
+  var speed = b.speed * (b.state === 'chase' ? 1.4 : b.state === 'evade' ? 1.6 : 1);
+  b.x = Math.max(b.r, Math.min(W - b.r, b.x + Math.cos(b.angle) * speed));
+  b.y = Math.max(b.r, Math.min(H - b.r, b.y + Math.sin(b.angle) * speed));
+  b.segs.unshift({x: b.x, y: b.y});
+  while (b.segs.length > b.len) b.segs.pop();
+}
+
+function turnTo(cur, tgt, max) {
+  var d = tgt - cur;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return cur + Math.max(-max, Math.min(max, d));
+}
+
+function spawnFood() {
+  foods.push({x: Math.random() * W, y: Math.random() * H, r: 4 + Math.random() * 3, c: rndColor()});
+}
+
+function startGame(mode) {
+  if (!S.wallet) {
+    showToast('⚠️ Connect a wallet first');
+    document.getElementById('connect').style.display = 'flex';
+    return;
+  }
+  if (!S.name) {
+    showNameSetup();
+    return;
+  }
+  S.mode = mode;
+  initAudio();
+  hideAll();
+  document.getElementById('game').style.display = 'block';
+  document.getElementById('modeTag').textContent = mode === '1v1' ? '1V1 DUEL' : 'ONLINE MAP';
+  W = H = mode === '1v1' ? 2000 : 3600;
+  resize();
+  var sk = curSkin();
+  player = {
+    x: W / 2,
+    y: H / 2,
+    segs: [],
+    angle: 0,
+    r: 8 * sk.rMul,
+    len: 14,
+    speed: 3.0 * sk.spd,
+    boost: false,
+    name: S.name
+  };
+  for (var i = 0; i < player.len; i++) player.segs.push({x: player.x, y: player.y});
+  mouse = {x: cv.width / 2, y: cv.height / 2, active: false};
+  foods = [];
+  var nf = mode === '1v1' ? 220 : 480;
+  for (var j = 0; j < nf; j++) spawnFood();
+  bots = [];
+  var nb = mode === '1v1' ? 1 : 8;
+  var names = mode === '1v1' ? ['👹 Opponent'] : botNames;
+  for (var k = 0; k < nb; k++) bots.push(makeBot(names[k % names.length]));
+  score = 0;
+  kills = 0;
+  coinThisRun = 0;
+  running = true;
+  startChatSim();
+  cancelAnimationFrame(raf);
+  loop();
+}
+
+function resize() {
+  cv.width = window.innerWidth;
+  cv.height = window.innerHeight;
+}
+
+window.addEventListener('resize', resize);
+
+cv.addEventListener('mousemove', function(e) {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+  mouse.active = true;
+});
+
+cv.addEventListener('touchmove', function(e) {
+  e.preventDefault();
+  var t = e.touches[0];
+  mouse.x = t.clientX;
+  mouse.y = t.clientY;
+  mouse.active = true;
+}, {passive: false});
+
+cv.addEventListener('mousedown', function() {
+  if (player) player.boost = true;
+});
+
+cv.addEventListener('mouseup', function() {
+  if (player) player.boost = false;
+});
+
+cv.addEventListener('touchstart', function() {
+  if (player) player.boost = true;
+});
+
+cv.addEventListener('touchend', function() {
+  if (player) player.boost = false;
+});
+
+function loop() {
+  if (!running) return;
+  update();
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function update() {
+  if (!player) return;
+  var sk = curSkin();
+  if (mouse.active) {
+    var tx = mouse.x - cv.width / 2;
+    var ty = mouse.y - cv.height / 2;
+    if (tx || ty) {
+      player.angle = turnTo(player.angle, Math.atan2(ty, tx), 0.28);
+    }
+  }
+  var sp = player.speed * (player.boost ? 1.8 : 1);
+  player.x = Math.max(player.r, Math.min(W - player.r, player.x + Math.cos(player.angle) * sp));
+  player.y = Math.max(player.r, Math.min(H - player.r, player.y + Math.sin(player.angle) * sp));
+  player.segs.unshift({x: player.x, y: player.y});
+  while (player.segs.length > player.len) player.segs.pop();
+  cam.x = player.x;
+  cam.y = player.y;
+  for (var i = foods.length - 1; i >= 0; i--) {
+    if (Math.hypot(foods[i].x - player.x, foods[i].y - player.y) < player.r + foods[i].r + 4) {
+      foods.splice(i, 1);
+      player.len++;
+      score += 10;
+      var gain = Math.max(1, Math.round(1 * (sk.coinMul || 1)));
+      S.coin += gain;
+      coinThisRun += gain;
+      beep(900, 0.05, "square", 0.12);
+      spawnFood();
+    }
+  }
+  for (var j = 0; j < bots.length; j++) {
+    updateBotAI(bots[j], 1);
+  }
+  for (var k = 0; k < bots.length; k++) {
+    var b = bots[k];
+    if (b.dead) continue;
+    var killed = false;
+    for (var m = 4; m < player.segs.length; m += 2) {
+      if (Math.hypot(b.x - player.segs[m].x, b.y - player.segs[m].y) < b.r + player.r) {
+        killBot(b);
+        killed = true;
+        break;
+      }
+    }
+    if (killed) continue;
+    for (var n = 4; n < b.segs.length; n += 2) {
+      if (Math.hypot(player.x - b.segs[n].x, player.y - b.segs[n].y) < player.r + b.r) {
+        gameOver();
+        return;
+      }
+    }
+  }
+  document.getElementById('score').textContent = score;
+  document.getElementById('kills').textContent = kills;
+  document.getElementById('length').textContent = player.len;
+  document.getElementById('hudCoin').textContent = S.coin;
+  updateLB();
+}
+
+function killBot(b) {
+  var sk = curSkin();
+  b.dead = true;
+  kills++;
+  score += 100;
+  var gain = Math.round(10 * (sk.killMul || 1));
+  S.coin += gain;
+  coinThisRun += gain;
+  floatText("+" + gain + " COIN  KILL!", "var(--gold)");
+  beep(1200, 0.12, "sawtooth", 0.2);
+  saveState();
+  if (Math.random() < 0.7) setTimeout(function() { addChat(b.name, "gg 😵"); }, 500);
+  if (S.mode === '1v1') {
+    setTimeout(winMatch, 400);
+  } else {
+    setTimeout(function() {
+      b.dead = false;
+      b.x = Math.random() * W;
+      b.y = Math.random() * H;
+      b.segs = [];
+      for (var i = 0; i < b.len; i++) b.segs.push({x: b.x, y: b.y});
+      b.state = 'wander';
+      b.stateTimer = 30;
+    }, 1500);
+  }
+}
+
+function winMatch() {
+  saveScore('1v1', coinThisRun);
+  stopGame();
+  saveState();
+  popHTML('<h2>🏆 VICTORY!</h2><p class="small" style="margin:12px 0">Coin earned this match: <b class="warn">+' + coinThisRun + '</b><br>Total Coin: <b>' + S.coin + '</b></p><button class="btn btn-primary" onclick="closePop();startGame(\'1v1\')">Play Again</button><button class="btn btn-ghost" onclick="backToMenu()">Back to Menu</button>');
+}
+
+function gameOver() {
+  running = false;
+  cancelAnimationFrame(raf);
+  stopChatSim();
+  saveScore(S.mode === '1v1' ? '1v1' : 'online', coinThisRun);
+  saveState();
+  beep(200, 0.4, "sawtooth", 0.2);
+  popHTML('<h2>💀 GAME OVER</h2><p class="small" style="margin:12px 0">Score: <b>' + score + '</b> · <b>' + kills + '</b> kills<br>Coin earned: <b class="warn">+' + coinThisRun + '</b> · Total: <b>' + S.coin + '</b></p><button class="btn btn-primary" onclick="closePop();startGame(\'' + S.mode + '\')">Play Again</button><button class="btn btn-ghost" onclick="backToMenu()">Back to Menu</button>');
+}
+
+function stopGame() {
+  running = false;
+  stopChatSim();
+  if (raf) {
+    cancelAnimationFrame(raf);
+    raf = null;
+  }
+}
+
+function floatText(t, c) {
+  var d = document.createElement('div');
+  d.className = 'floatTxt';
+  d.textContent = t;
+  d.style.color = c;
+  d.style.left = (cv.width / 2 - 80) + 'px';
+  d.style.top = (cv.height / 2 - 40) + 'px';
+  document.body.appendChild(d);
+  setTimeout(function() { d.remove(); }, 1200);
+}
+
+// ══════════════════════════════════════════ RENDER
+function draw() {
+  if (!player) return;
+  var ox = cv.width / 2 - cam.x;
+  var oy = cv.height / 2 - cam.y;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.fillStyle = "#060b1e";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(0,245,160,.04)";
+  ctx.lineWidth = 1;
+  for (var x = 0; x <= W; x += 80) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (var y = 0; y <= H; y += 80) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(255,62,94,.5)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, W, H);
+  for (var i = 0; i < foods.length; i++) {
+    var f = foods[i];
+    if (f.x < cam.x - cv.width / 2 - 40 || f.x > cam.x + cv.width / 2 + 40 || f.y < cam.y - cv.height / 2 - 40 || f.y > cam.y + cv.height / 2 + 40) continue;
+    ctx.beginPath();
+    ctx.fillStyle = f.c;
+    ctx.shadowColor = f.c;
+    ctx.shadowBlur = 10;
+    ctx.arc(f.x, f.y, f.r, 0, 6.28);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  for (var j = 0; j < bots.length; j++) {
+    if (!bots[j].dead) drawSnake(bots[j], bots[j].color, bots[j].name);
+  }
+  var sk = curSkin();
+  drawSnake(player, sk.c === "rainbow" ? null : sk.c, player.name, sk.c === "rainbow");
+  ctx.restore();
+  drawMini();
+}
+
+function drawSnake(s, color, name, rainbow) {
+  for (var i = s.segs.length - 1; i >= 0; i--) {
+    var seg = s.segs[i];
+    var c = color;
+    if (rainbow) c = 'hsl(' + ((i * 12 + Date.now() / 20) % 360) + ', 80%, 60%)';
+    ctx.beginPath();
+    ctx.fillStyle = c;
+    ctx.shadowColor = c;
+    ctx.shadowBlur = i === 0 ? 16 : 6;
+    ctx.arc(seg.x, seg.y, s.r * (i === 0 ? 1.15 : 1), 0, 6.28);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  var h = s.segs[0];
+  var ex = Math.cos(s.angle) * s.r * 0.4;
+  var ey = Math.sin(s.angle) * s.r * 0.4;
+  var px = -Math.sin(s.angle) * s.r * 0.4;
+  var py = Math.cos(s.angle) * s.r * 0.4;
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.arc(h.x + ex + px, h.y + ey + py, s.r * 0.3, 0, 6.28);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(h.x + ex - px, h.y + ey - py, s.r * 0.3, 0, 6.28);
+  ctx.fill();
+  ctx.fillStyle = "#000";
+  ctx.beginPath();
+  ctx.arc(h.x + ex * 1.4 + px, h.y + ey * 1.4 + py, s.r * 0.15, 0, 6.28);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(h.x + ex * 1.4 - px, h.y + ey * 1.4 - py, s.r * 0.15, 0, 6.28);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.font = "bold 13px Space Grotesk";
+  ctx.textAlign = "center";
+  ctx.fillText(name, h.x, h.y - s.r - 8);
+}
+
+function drawMini() {
+  mctx.fillStyle = "rgba(0,0,0,.85)";
+  mctx.fillRect(0, 0, 150, 150);
+  var sx = 150 / W;
+  var sy = 150 / H;
+  mctx.fillStyle = "rgba(0,245,160,.3)";
+  for (var i = 0; i < bots.length; i++) {
+    if (!bots[i].dead) {
+      mctx.fillRect(bots[i].x * sx - 1, bots[i].y * sy - 1, 3, 3);
+    }
+  }
+  if (player) {
+    mctx.fillStyle = "#f0b429";
+    mctx.fillRect(player.x * sx - 2, player.y * sy - 2, 4, 4);
+  }
+  mctx.strokeStyle = "rgba(255,62,94,.4)";
+  mctx.strokeRect(0, 0, 150, 150);
+}
+
+// ══════════════════════════════════════════ LIVE LEADERBOARD
+function updateLB() {
+  var list = [{name: S.name || "You", coin: S.coin, me: true}];
+  for (var i = 0; i < bots.length; i++) {
+    if (!bots[i].dead) list.push({name: bots[i].name, coin: Math.floor(bots[i].segs.length * 7 + Math.random() * 3)});
+  }
+  list.sort(function(a, b) { return b.coin - a.coin; });
+  var html = '<div style="font-weight:700;color:var(--gold);margin-bottom:6px;font-family:Orbitron">🏆 LIVE TOP</div>';
+  for (var j = 0; j < Math.min(6, list.length); j++) {
+    var p = list[j];
+    html += '<div class="lb-row" style="' + (p.me ? 'color:var(--accent);font-weight:700' : '') + '"><span>' + (j+1) + '. ' + p.name + (p.me ? ' (You)' : '') + '</span><span>' + p.coin + '</span></div>';
+  }
+  document.getElementById('lb').innerHTML = html;
+}
+
+// ══════════════════════════════════════════ BOOT
+window.addEventListener('load', function() {
+  resize();
+  document.getElementById('muteBtn').textContent = S.muted ? "🔇" : "🔊";
+  try {
+    initSupabase();
+    refreshLB('online').then(function() {
+      refreshLB('1v1').then(function() {
+        console.log('✅ Supabase connected!');
+      });
+    });
+  } catch (e) {
+    console.warn('⚠️ Cannot connect to Supabase');
+  }
+  hideAll();
+  if (S.wallet && S.name) {
+    gotoMenu();
+  } else if (S.wallet) {
+    showNameSetup();
+  } else {
+    document.getElementById('connect').style.display = 'flex';
+  }
+});
+
+['click', 'touchstart', 'keydown'].forEach(function(ev) {
+  document.addEventListener(ev, function() {
+    initAudio();
+  }, {once: true});
+});
+</script>
+</body>
+</html>
